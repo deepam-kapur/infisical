@@ -2,6 +2,7 @@ import { activeDirectoryResourceFactory } from "./active-directory/active-direct
 import { awsIamResourceFactory } from "./aws-iam/aws-iam-resource-factory";
 import { kubernetesResourceFactory } from "./kubernetes/kubernetes-resource-factory";
 import { PamResource } from "./pam-resource-enums";
+import { webResourceFactory } from "./web/web-resource-factory";
 import {
   TPamAccountCredentials,
   TPamResourceConnectionDetails,
@@ -28,5 +29,6 @@ export const PAM_RESOURCE_FACTORY_MAP: Record<PamResource, TPamResourceFactoryIm
   [PamResource.AwsIam]: awsIamResourceFactory as TPamResourceFactoryImplementation,
   [PamResource.Redis]: redisResourceFactory as TPamResourceFactoryImplementation,
   [PamResource.Windows]: windowsResourceFactory as TPamResourceFactoryImplementation,
-  [PamResource.ActiveDirectory]: activeDirectoryResourceFactory as TPamResourceFactoryImplementation
+  [PamResource.ActiveDirectory]: activeDirectoryResourceFactory as TPamResourceFactoryImplementation,
+  [PamResource.Web]: webResourceFactory as TPamResourceFactoryImplementation
 };

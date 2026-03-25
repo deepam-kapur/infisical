@@ -23,5 +23,6 @@ export const PAM_RESOURCE_TYPE_MAP: Record<
   [PamResourceType.DynamoDB]: { name: "DynamoDB", image: "DynamoDB.png", size: 55 },
   [PamResourceType.AwsIam]: { name: "AWS IAM", image: "Amazon Web Services.png" },
   [PamResourceType.Windows]: { name: "Windows Server", image: "Windows.png" },
-  [PamResourceType.ActiveDirectory]: { name: "Active Directory", image: "ActiveDirectory.png" }
+  [PamResourceType.ActiveDirectory]: { name: "Active Directory", image: "ActiveDirectory.png" },
+  [PamResourceType.Web]: { name: "Web Application", image: "Web.png" }
 };

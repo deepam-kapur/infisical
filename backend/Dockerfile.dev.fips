@@ -107,6 +107,8 @@ COPY dev-entrypoint.sh dev-entrypoint.sh
 RUN chmod +x dev-entrypoint.sh
 
 RUN npm install
+# Ensure Playwright browser binaries are available in dev container for PAM web browser sessions.
+RUN npx playwright install chromium --with-deps
 
 COPY . .
 

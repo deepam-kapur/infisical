@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { faCopy } from "@fortawesome/free-regular-svg-icons";
-import { faTerminal, faUpRightFromSquare } from "@fortawesome/free-solid-svg-icons";
+import { faGlobe, faTerminal, faUpRightFromSquare } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Link } from "@tanstack/react-router";
 import ms from "ms";
@@ -88,7 +88,10 @@ export const PamAccessAccountModal = ({ isOpen, onOpenChange, account, projectId
 
   if (!account) return null;
 
+  const isWebResource = account.resource.resourceType === PamResourceType.Web;
+
   const showWebAccess =
+    isWebResource ||
     account.resource.resourceType === PamResourceType.Postgres ||
     account.resource.resourceType === PamResourceType.SSH ||
     account.resource.resourceType === PamResourceType.Redis;
@@ -100,64 +103,72 @@ export const PamAccessAccountModal = ({ isOpen, onOpenChange, account, projectId
         title="Access Account"
         subTitle={`Connect to ${account.name}`}
       >
-        <div className="py-1">
-          <p className="text-sm font-medium text-mineshaft-400">Terminal</p>
-          <p className="mb-2 text-xs text-mineshaft-400">Connect using the Infisical CLI</p>
-          <FormLabel
-            label="Duration"
-            tooltipText="The maximum duration of your session. Ex: 1h, 3w, 30d"
-          />
-          <Input
-            value={duration}
-            onChange={(e) => setDuration(e.target.value)}
-            placeholder="permanent"
-            isError={!isDurationValid}
-          />
-          <FormLabel label="CLI Command" className="mt-4" />
-          <div className="flex gap-2">
-            <Input value={command} isDisabled />
-            <IconButton
-              ariaLabel="copy"
-              variant="outline_bg"
-              colorSchema="secondary"
-              onClick={() => {
-                navigator.clipboard.writeText(command);
+        {!isWebResource && (
+          <div className="py-1">
+            <p className="text-sm font-medium text-mineshaft-400">Terminal</p>
+            <p className="mb-2 text-xs text-mineshaft-400">Connect using the Infisical CLI</p>
+            <FormLabel
+              label="Duration"
+              tooltipText="The maximum duration of your session. Ex: 1h, 3w, 30d"
+            />
+            <Input
+              value={duration}
+              onChange={(e) => setDuration(e.target.value)}
+              placeholder="permanent"
+              isError={!isDurationValid}
+            />
+            <FormLabel label="CLI Command" className="mt-4" />
+            <div className="flex gap-2">
+              <Input value={command} isDisabled />
+              <IconButton
+                ariaLabel="copy"
+                variant="outline_bg"
+                colorSchema="secondary"
+                onClick={() => {
+                  navigator.clipboard.writeText(command);
 
-                createNotification({
-                  text: "Command copied to clipboard",
-                  type: "info"
-                });
+                  createNotification({
+                    text: "Command copied to clipboard",
+                    type: "info"
+                  });
 
-                onOpenChange(false);
-              }}
-              className="w-10"
+                  onOpenChange(false);
+                }}
+                className="w-10"
+              >
+                <FontAwesomeIcon icon={faCopy} />
+              </IconButton>
+            </div>
+            <a
+              href="https://infisical.com/docs/cli/overview"
+              target="_blank"
+              className="mt-2 flex h-4 w-fit items-center gap-2 border-b border-mineshaft-400 text-sm text-mineshaft-400 transition-colors duration-100 hover:border-yellow-400 hover:text-yellow-400"
+              rel="noreferrer"
             >
-              <FontAwesomeIcon icon={faCopy} />
-            </IconButton>
+              <span>Install the Infisical CLI</span>
+              <FontAwesomeIcon icon={faUpRightFromSquare} className="size-3" />
+            </a>
           </div>
-          <a
-            href="https://infisical.com/docs/cli/overview"
-            target="_blank"
-            className="mt-2 flex h-4 w-fit items-center gap-2 border-b border-mineshaft-400 text-sm text-mineshaft-400 transition-colors duration-100 hover:border-yellow-400 hover:text-yellow-400"
-            rel="noreferrer"
-          >
-            <span>Install the Infisical CLI</span>
-            <FontAwesomeIcon icon={faUpRightFromSquare} className="size-3" />
-          </a>
-        </div>
+        )}
         {showWebAccess && (
           <>
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-mineshaft-600" />
+            {!isWebResource && (
+              <div className="relative my-6">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-mineshaft-600" />
+                </div>
+                <div className="relative flex justify-center text-xs">
+                  <span className="bg-mineshaft-900 px-2 text-mineshaft-400">OR</span>
+                </div>
               </div>
-              <div className="relative flex justify-center text-xs">
-                <span className="bg-mineshaft-900 px-2 text-mineshaft-400">OR</span>
-              </div>
-            </div>
+            )}
             <div className="py-1">
               <p className="text-sm font-medium text-mineshaft-400">Browser</p>
-              <p className="mb-2 text-xs text-mineshaft-400">Connect directly from your browser</p>
+              <p className="mb-2 text-xs text-mineshaft-400">
+                {isWebResource
+                  ? "Access this web application directly from your browser"
+                  : "Connect directly from your browser"}
+              </p>
               <Link
                 to={ROUTE_PATHS.Pam.PamAccountAccessPage.path}
                 params={{
@@ -170,8 +181,8 @@ export const PamAccessAccountModal = ({ isOpen, onOpenChange, account, projectId
                 target="_blank"
                 className="flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-primary/80"
               >
-                <FontAwesomeIcon icon={faTerminal} />
-                Connect in Browser
+                <FontAwesomeIcon icon={isWebResource ? faGlobe : faTerminal} />
+                {isWebResource ? "Open in Browser" : "Connect in Browser"}
               </Link>
             </div>
           </>

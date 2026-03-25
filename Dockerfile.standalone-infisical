@@ -112,6 +112,7 @@ RUN printf "[FreeTDS]\nDescription = FreeTDS Driver\nDriver = /usr/lib/x86_64-li
 COPY --from=backend-build /app .
 RUN rm -rf ./node_modules ./bdd ./e2e-test
 RUN npm ci --omit=dev
+RUN npx playwright install chromium --with-deps
 
 RUN mkdir frontend-build
 

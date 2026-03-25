@@ -63,6 +63,12 @@ import {
   TWindowsResourceConnectionDetails,
   TWindowsResourceInternalMetadata
 } from "./windows-server/windows-server-resource-types";
+import {
+  TWebAccount,
+  TWebAccountCredentials,
+  TWebResource,
+  TWebResourceConnectionDetails
+} from "./web/web-resource-types";
 
 // Resource types
 export type TPamResource =
@@ -74,7 +80,8 @@ export type TPamResource =
   | TKubernetesResource
   | TRedisResource
   | TWindowsResource
-  | TActiveDirectoryResource;
+  | TActiveDirectoryResource
+  | TWebResource;
 export type TPamResourceWithFavorite = TPamResources & { isFavorite: boolean };
 export type TPamResourceConnectionDetails =
   | TPostgresResourceConnectionDetails
@@ -85,7 +92,8 @@ export type TPamResourceConnectionDetails =
   | TAwsIamResourceConnectionDetails
   | TRedisResourceConnectionDetails
   | TWindowsResourceConnectionDetails
-  | TActiveDirectoryResourceConnectionDetails;
+  | TActiveDirectoryResourceConnectionDetails
+  | TWebResourceConnectionDetails;
 export type TPamResourceInternalMetadata = TSSHResourceInternalMetadata | TWindowsResourceInternalMetadata;
 
 // Account types
@@ -98,7 +106,8 @@ export type TPamAccount =
   | TKubernetesAccount
   | TRedisAccount
   | TWindowsAccount
-  | TActiveDirectoryAccount;
+  | TActiveDirectoryAccount
+  | TWebAccount;
 
 export type TPamAccountCredentials =
   | TPostgresAccountCredentials
@@ -109,7 +118,8 @@ export type TPamAccountCredentials =
   | TAwsIamAccountCredentials
   | TRedisAccountCredentials
   | TWindowsAccountCredentials
-  | TActiveDirectoryAccountCredentials;
+  | TActiveDirectoryAccountCredentials
+  | TWebAccountCredentials;
 
 // Resource DTOs
 export type TCreateResourceDTO = Pick<TPamResource, "name" | "connectionDetails" | "resourceType" | "projectId"> & {

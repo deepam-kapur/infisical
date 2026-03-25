@@ -12,6 +12,7 @@ import {
 import { CommandLogView } from "./CommandLogView";
 import { HttpEventView } from "./HttpEventView";
 import { TerminalEventView } from "./TerminalEventView";
+import { WebRecordingView } from "./WebRecordingView";
 
 type Props = {
   session: TPamSession;
@@ -27,7 +28,9 @@ export const PamSessionLogsSection = ({ session }: Props) => {
     session.resourceType === PamResourceType.Redis;
   const isHttpSession = session.resourceType === PamResourceType.Kubernetes;
   const isAwsIamSession = session.resourceType === PamResourceType.AwsIam;
+  const isWebSession = session.resourceType === PamResourceType.Web;
   const hasLogs = session.logs.length > 0;
+  const hasRecording = session.hasRecording ?? false;
 
   return (
     <div className="flex h-full w-full flex-col gap-4 rounded-lg border border-mineshaft-600 bg-mineshaft-900 p-4">
@@ -38,6 +41,7 @@ export const PamSessionLogsSection = ({ session }: Props) => {
       {isDatabaseSession && hasLogs && <CommandLogView logs={session.logs as TPamCommandLog[]} />}
       {isSSHSession && hasLogs && <TerminalEventView events={session.logs as TTerminalEvent[]} />}
       {isHttpSession && hasLogs && <HttpEventView events={session.logs as THttpEvent[]} />}
+      {isWebSession && hasRecording && <WebRecordingView sessionId={session.id} />}
       {isAwsIamSession && (
         <div className="flex grow items-center justify-center text-bunker-300">
           <div className="text-center">
@@ -58,7 +62,7 @@ export const PamSessionLogsSection = ({ session }: Props) => {
           </div>
         </div>
       )}
-      {!hasLogs && !isAwsIamSession && (
+      {!hasLogs && !isAwsIamSession && !(isWebSession && hasRecording) && (
         <div className="flex grow items-center justify-center text-bunker-300">
           <div className="text-center">
             <div className="mb-2">Session logs are not yet available</div>
