@@ -25,6 +25,11 @@ import {
 } from "@app/ee/services/pam-resource/mysql/mysql-resource-schemas";
 import { PamResource } from "@app/ee/services/pam-resource/pam-resource-enums";
 import {
+  CreateWebAccountSchema,
+  SanitizedWebAccountWithResourceSchema,
+  UpdateWebAccountSchema
+} from "@app/ee/services/pam-resource/web/web-resource-schemas";
+import {
   CreatePostgresAccountSchema,
   SanitizedPostgresAccountWithResourceSchema,
   UpdatePostgresAccountSchema
@@ -127,6 +132,15 @@ export const PAM_ACCOUNT_REGISTER_ROUTER_MAP: Record<PamResource, (server: Fasti
       accountResponseSchema: SanitizedActiveDirectoryAccountWithResourceSchema,
       createAccountSchema: CreateActiveDirectoryAccountSchema,
       updateAccountSchema: UpdateActiveDirectoryAccountSchema
+    });
+  },
+  [PamResource.Web]: async (server: FastifyZodProvider) => {
+    registerPamAccountEndpoints({
+      server,
+      resourceType: PamResource.Web,
+      accountResponseSchema: SanitizedWebAccountWithResourceSchema,
+      createAccountSchema: CreateWebAccountSchema,
+      updateAccountSchema: UpdateWebAccountSchema
     });
   }
 };

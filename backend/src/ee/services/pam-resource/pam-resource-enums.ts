@@ -7,7 +7,8 @@ export enum PamResource {
   AwsIam = "aws-iam",
   Redis = "redis",
   Windows = "windows",
-  ActiveDirectory = "active-directory"
+  ActiveDirectory = "active-directory",
+  Web = "web"
 }
 
 export enum PamResourceOrderBy {

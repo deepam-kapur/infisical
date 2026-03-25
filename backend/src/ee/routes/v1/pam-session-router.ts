@@ -94,7 +94,10 @@ export const registerPamSessionRouter = async (server: FastifyZodProvider) => {
         sessionId: z.string().uuid()
       }),
       body: z.object({
-        logs: z.array(z.union([PamSessionCommandLogSchema, TerminalEventSchema, HttpEventSchema]))
+        logs: z
+          .array(z.union([PamSessionCommandLogSchema, TerminalEventSchema, HttpEventSchema]))
+          .nullable()
+          .default([])
       }),
       response: {
         200: z.object({
@@ -172,6 +175,30 @@ export const registerPamSessionRouter = async (server: FastifyZodProvider) => {
       });
 
       return { session };
+    }
+  });
+
+  server.route({
+    method: "GET",
+    url: "/:sessionId/recording",
+    config: {
+      rateLimit: readLimit
+    },
+    schema: {
+      description: "Get rrweb recording events for a web browser PAM session",
+      params: z.object({
+        sessionId: z.string().uuid()
+      }),
+      response: {
+        200: z.object({
+          events: z.array(z.unknown()),
+          eventCount: z.number()
+        })
+      }
+    },
+    onRequest: verifyAuth([AuthMode.JWT]),
+    handler: async (req) => {
+      return server.services.pamSession.getWebRecordingById(req.params.sessionId, req.permission);
     }
   });
 

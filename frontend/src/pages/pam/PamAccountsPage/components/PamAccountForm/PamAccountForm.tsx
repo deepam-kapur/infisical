@@ -16,6 +16,7 @@ import { MySQLAccountForm } from "./MySQLAccountForm";
 import { PostgresAccountForm } from "./PostgresAccountForm";
 import { RedisAccountForm } from "./RedisAccountForm";
 import { SshAccountForm } from "./SshAccountForm";
+import { WebAccountForm } from "./WebAccountForm";
 import { WindowsAccountForm } from "./WindowsAccountForm";
 
 type FormProps = {
@@ -128,6 +129,14 @@ const CreateForm = ({
           resourceType={resourceType}
         />
       );
+    case PamResourceType.Web:
+      return (
+        <WebAccountForm
+          onSubmit={onSubmit}
+          resourceId={resourceId}
+          resourceType={resourceType}
+        />
+      );
     default:
       throw new Error(`Unhandled resource: ${resourceType}`);
   }
@@ -183,6 +192,8 @@ const UpdateForm = ({ account, onComplete }: UpdateFormProps) => {
       return <WindowsAccountForm account={account as any} onSubmit={onSubmit} />;
     case PamResourceType.ActiveDirectory:
       return <ActiveDirectoryAccountForm account={account as any} onSubmit={onSubmit} />;
+    case PamResourceType.Web:
+      return <WebAccountForm account={account as any} onSubmit={onSubmit} />;
     default:
       throw new Error(`Unhandled resource: ${account.resource.resourceType}`);
   }

@@ -49,7 +49,8 @@ export const pamKeys = {
   getAccount: (accountId: string) => [...pamKeys.account(), "get", accountId],
   accountDependencies: (accountId: string) => [...pamKeys.account(), "dependencies", accountId],
   getSession: (sessionId: string) => [...pamKeys.session(), "get", sessionId],
-  listSessions: (projectId: string) => [...pamKeys.session(), "list", projectId]
+  listSessions: (projectId: string) => [...pamKeys.session(), "list", projectId],
+  getSessionRecording: (sessionId: string) => [...pamKeys.session(), "recording", sessionId]
 };
 
 // Resources
@@ -270,6 +271,28 @@ export const useGetPamSessionById = (
       );
 
       return data.session;
+    },
+    enabled: !!sessionId,
+    ...options
+  });
+};
+
+export const useGetPamSessionRecording = (
+  sessionId: string,
+  options?: Omit<
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    UseQueryOptions<{ events: any[]; eventCount: number }, unknown, { events: any[]; eventCount: number }, ReturnType<typeof pamKeys.getSessionRecording>>,
+    "queryKey" | "queryFn" | "enabled"
+  >
+) => {
+  return useQuery({
+    queryKey: pamKeys.getSessionRecording(sessionId),
+    queryFn: async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data } = await apiRequest.get<{ events: any[]; eventCount: number }>(
+        `/api/v1/pam/sessions/${sessionId}/recording`
+      );
+      return data;
     },
     enabled: !!sessionId,
     ...options

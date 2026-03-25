@@ -15,6 +15,7 @@ import { SanitizedPostgresAccountWithResourceSchema } from "@app/ee/services/pam
 import { SanitizedRedisAccountWithResourceSchema } from "@app/ee/services/pam-resource/redis/redis-resource-schemas";
 import { SanitizedSSHAccountWithResourceSchema } from "@app/ee/services/pam-resource/ssh/ssh-resource-schemas";
 import { SanitizedWindowsAccountWithResourceSchema } from "@app/ee/services/pam-resource/windows-server/windows-server-resource-schemas";
+import { SanitizedWebAccountWithResourceSchema } from "@app/ee/services/pam-resource/web/web-resource-schemas";
 import { BadRequestError } from "@app/lib/errors";
 import { logger } from "@app/lib/logger";
 import { ms } from "@app/lib/ms";
@@ -34,7 +35,8 @@ const SanitizedAccountSchema = z
     SanitizedRedisAccountWithResourceSchema,
     SanitizedAwsIamAccountWithResourceSchema,
     SanitizedWindowsAccountWithResourceSchema,
-    SanitizedActiveDirectoryAccountWithResourceSchema
+    SanitizedActiveDirectoryAccountWithResourceSchema,
+    SanitizedWebAccountWithResourceSchema
   ])
   .and(
     z.object({

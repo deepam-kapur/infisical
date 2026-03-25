@@ -227,6 +227,7 @@ export const setupRelayServer = async ({
         } catch (err) {
           const errorMsg = err instanceof Error ? err.message : String(err);
           relayErrorMsg.push(errorMsg);
+          logger.error(err, "Gateway relay connection failed");
           clientConn.destroy();
         }
       })();

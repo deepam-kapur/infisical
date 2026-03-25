@@ -21,7 +21,7 @@ export const ResourceTypeSelect = ({ onSelect }: Props) => {
 
   const appendedResourceOptions = useMemo(() => {
     if (!resourceOptions) return [];
-    return [
+    const mergedOptions = [
       ...resourceOptions,
       // We are temporarily showing these resources so that we can gauge interest before committing
       { name: "OracleDB", resource: PamResourceType.OracleDB },
@@ -33,9 +33,14 @@ export const ResourceTypeSelect = ({ onSelect }: Props) => {
       { name: "Snowflake", resource: PamResourceType.Snowflake },
       { name: "Elasticsearch", resource: PamResourceType.Elasticsearch },
       { name: "RDP", resource: PamResourceType.RDP },
-      { name: "MCP", resource: PamResourceType.MCP },
-      { name: "Web Application", resource: PamResourceType.WebApp }
+      { name: "MCP", resource: PamResourceType.MCP }
     ];
+
+    // Keep one card per resource type and hide legacy placeholder webapp.
+    const uniqueByResource = new Map(mergedOptions.map((option) => [option.resource, option]));
+    uniqueByResource.delete(PamResourceType.WebApp);
+
+    return Array.from(uniqueByResource.values());
   }, [resourceOptions]);
 
   const { search, setSearch, setPage, page, perPage, setPerPage, offset } = usePagination("", {

@@ -41,11 +41,13 @@ import {
 } from "../pam-resource/postgres/postgres-resource-types";
 import { TRedisAccountCredentials, TRedisResourceConnectionDetails } from "../pam-resource/redis/redis-resource-types";
 import { TSSHAccountCredentials, TSSHResourceConnectionDetails } from "../pam-resource/ssh/ssh-resource-types";
+import { TWebResourceConnectionDetails } from "../pam-resource/web/web-resource-types";
 import { TPamSessionDALFactory } from "../pam-session/pam-session-dal";
 import { PamSessionStatus } from "../pam-session/pam-session-enums";
 import { handlePostgresSession } from "./pam-postgres-session-handler";
 import { handleRedisSession } from "./pam-redis-session-handler";
 import { handleSSHSession } from "./pam-ssh-session-handler";
+import { handleWebBrowserSession } from "./pam-web-browser-session-handler";
 import {
   DEFAULT_WEB_SESSION_DURATION_MS,
   MAX_WEB_SESSIONS_PER_USER,
@@ -60,7 +62,7 @@ import {
   WsMessageType
 } from "./pam-web-access-types";
 
-const SUPPORTED_WEB_ACCESS_RESOURCES = [PamResource.Postgres, PamResource.SSH, PamResource.Redis];
+const SUPPORTED_WEB_ACCESS_RESOURCES = [PamResource.Postgres, PamResource.SSH, PamResource.Redis, PamResource.Web];
 
 type TPamWebAccessServiceFactoryDep = {
   pamAccountDAL: Pick<TPamAccountDALFactory, "findById" | "findMetadataByAccountIds">;
@@ -322,8 +324,9 @@ export const pamWebAccessServiceFactory = ({
     let idleTimer: ReturnType<typeof setTimeout> | null = null;
 
     const cleanup = async () => {
-      // Each operation is individually idempotent — null checks skip already-cleaned resources,
-      // and finally blocks ensure references are cleared even if an operation throws.
+      if (cleanedUp) return;
+      cleanedUp = true;
+
       if (expiryTimer) {
         clearTimeout(expiryTimer);
         expiryTimer = null;
@@ -337,7 +340,6 @@ export const pamWebAccessServiceFactory = ({
         idleTimer = null;
       }
 
-      // Handler cleanup (closes protocol client through the tunnel)
       if (handlerResult) {
         try {
           await handlerResult.cleanup();
@@ -348,7 +350,6 @@ export const pamWebAccessServiceFactory = ({
         }
       }
 
-      // Close relay tunnel (MUST come after handler cleanup)
       if (relayServer) {
         try {
           await relayServer.cleanup();
@@ -359,9 +360,17 @@ export const pamWebAccessServiceFactory = ({
         }
       }
 
-      // Best-effort ALPN session cancellation (fire-and-forget).
-      // Triggers gateway-side cleanup: log upload, and session end via API.
-      // If this fails, the scheduled queue job will expire the session at expiresAt time.
+      if (session) {
+        try {
+          await pamSessionDAL.updateById(session.id, {
+            status: PamSessionStatus.Ended,
+            endedAt: new Date()
+          });
+        } catch (err) {
+          logger.debug(err, "Error marking web session as ended");
+        }
+      }
+
       if (relayCerts) {
         const certs = relayCerts;
         relayCerts = null;
@@ -387,12 +396,9 @@ export const pamWebAccessServiceFactory = ({
           }
         })();
       }
-
-      cleanedUp = true;
     };
 
     try {
-      // 1. VALIDATE
       const account = await pamAccountDAL.findById(accountId);
       if (!account || account.projectId !== projectId) {
         throw new BadRequestError({ message: "Invalid account or project" });
@@ -407,11 +413,10 @@ export const pamWebAccessServiceFactory = ({
         throw new BadRequestError({ message: "Web access is not supported for this resource type" });
       }
 
-      if (!resource.gatewayId) {
+      if (resource.resourceType !== PamResource.Web && !resource.gatewayId) {
         throw new BadRequestError({ message: "Gateway not configured for this resource" });
       }
 
-      // Check web session limit
       const activeCount = await pamSessionDAL.countActiveWebSessions(userId, projectId);
       if (activeCount >= MAX_WEB_SESSIONS_PER_USER) {
         sendMessage(socket, {
@@ -422,7 +427,6 @@ export const pamWebAccessServiceFactory = ({
         return;
       }
 
-      // 2. DECRYPT
       const resourceConnectionDetails = await decryptResourceConnectionDetails({
         projectId,
         encryptedConnectionDetails: resource.encryptedConnectionDetails,
@@ -436,7 +440,6 @@ export const pamWebAccessServiceFactory = ({
         kmsService
       });
 
-      // 3. CREATE SESSION
       const user = await userDAL.findById(userId);
       const expiresAt = new Date(Date.now() + DEFAULT_WEB_SESSION_DURATION_MS);
 
@@ -458,47 +461,42 @@ export const pamWebAccessServiceFactory = ({
 
       await pamSessionExpirationService.scheduleSessionExpiration(session.id, expiresAt);
 
-      // 4. GET CERTIFICATES
-      const certs = await gatewayV2Service.getPAMConnectionDetails({
-        gatewayId: resource.gatewayId,
-        sessionId: session.id,
-        resourceType: resource.resourceType as PamResource,
-        host,
-        port,
-        duration: DEFAULT_WEB_SESSION_DURATION_MS,
-        actorMetadata: {
-          id: userId,
-          type: ActorType.USER,
-          name: user?.email ?? ""
-        }
-      });
+      if (resource.gatewayId) {
+        const certs = await gatewayV2Service.getPAMConnectionDetails({
+          gatewayId: resource.gatewayId,
+          sessionId: session.id,
+          resourceType: resource.resourceType as PamResource,
+          host,
+          port,
+          duration: DEFAULT_WEB_SESSION_DURATION_MS,
+          actorMetadata: {
+            id: userId,
+            type: ActorType.USER,
+            name: user?.email ?? ""
+          }
+        });
 
-      if (!certs) {
-        throw new BadRequestError({ message: "Failed to obtain gateway connection details" });
+        if (!certs) {
+          throw new BadRequestError({ message: "Failed to obtain gateway connection details" });
+        }
+
+        relayCerts = {
+          relayHost: certs.relayHost,
+          relay: certs.relay,
+          gateway: certs.gateway
+        };
+
+        relayServer = await setupRelayServer({
+          protocol: resource.resourceType === PamResource.Web ? GatewayProxyProtocol.Tcp : GatewayProxyProtocol.Pam,
+          relayHost: certs.relayHost,
+          relay: certs.relay,
+          gateway: certs.gateway,
+          longLived: true
+        });
       }
 
-      relayCerts = {
-        relayHost: certs.relayHost,
-        relay: certs.relay,
-        gateway: certs.gateway
-      };
-
-      // 5. START TUNNEL
-      relayServer = await setupRelayServer({
-        protocol: GatewayProxyProtocol.Pam,
-        relayHost: certs.relayHost,
-        relay: certs.relay,
-        gateway: certs.gateway,
-        longLived: true
-      });
-
-      // Tunnel drop detection
-      // The gateway cert expires on the gateway's clock, which may be slightly
-      // ahead of ours (clock skew). A 30s tolerance lets us correctly attribute
-      // tunnel teardowns near session end as normal completion rather than errors.
       const isNearSessionExpiry = () => Date.now() >= expiresAt.getTime() - 30_000;
 
-      // Bound message helpers for handlers
       const boundSendMessage = (msg: TWebSocketServerMessage) => sendMessage(socket, msg);
       const boundSendSessionEnd = (reason: SessionEndReason) => sendSessionEnd(socket, reason);
       const handlerCleanup = () => {
@@ -507,10 +505,9 @@ export const pamWebAccessServiceFactory = ({
         }
       };
 
-      // Build session context once — passed to any handler
       const ctx: TSessionContext = {
         socket,
-        relayPort: relayServer.port,
+        relayPort: relayServer?.port ?? 0,
         resourceName: resource.name,
         sessionId: session.id,
         sendMessage: boundSendMessage,
@@ -519,7 +516,16 @@ export const pamWebAccessServiceFactory = ({
         onCleanup: handlerCleanup
       };
 
-      // 6. CONNECT TO RESOURCE (dispatch by type)
+      socket.on("close", () => {
+        logger.info({ accountId, sessionId: session?.id }, "WebSocket connection closed");
+        void cleanup();
+      });
+
+      socket.on("error", (err: Error) => {
+        logger.error(err, "WebSocket error");
+        void cleanup();
+      });
+
       if (resource.resourceType === PamResource.Postgres) {
         handlerResult = await handlePostgresSession(ctx, {
           connectionDetails: resourceConnectionDetails as TPostgresResourceConnectionDetails,
@@ -535,9 +541,24 @@ export const pamWebAccessServiceFactory = ({
           connectionDetails: resourceConnectionDetails as TRedisResourceConnectionDetails,
           credentials: accountCredentials as TRedisAccountCredentials
         });
+      } else if (resource.resourceType === PamResource.Web) {
+        handlerResult = await handleWebBrowserSession(
+          ctx,
+          {
+            connectionDetails: resourceConnectionDetails as TWebResourceConnectionDetails,
+            projectId
+          },
+          {
+            kmsService,
+            pamSessionDAL
+          }
+        );
+        if (cleanedUp) {
+          await handlerResult.cleanup();
+          return;
+        }
       }
 
-      // 7. ACTIVATE SESSION
       await pamSessionDAL.updateById(session.id, {
         status: PamSessionStatus.Active,
         startedAt: new Date()
@@ -560,8 +581,6 @@ export const pamWebAccessServiceFactory = ({
         }
       });
 
-      // 8. SET UP COMMON HANDLERS
-
       const resetIdleTimer = () => {
         if (idleTimer) clearTimeout(idleTimer);
         idleTimer = setTimeout(() => {
@@ -575,7 +594,6 @@ export const pamWebAccessServiceFactory = ({
 
       resetIdleTimer();
 
-      // WebSocket keep-alive to survive ALB idle timeout (default 60s)
       let isAlive = true;
 
       socket.on("pong", () => {
@@ -584,7 +602,6 @@ export const pamWebAccessServiceFactory = ({
 
       pingInterval = setInterval(() => {
         if (!isAlive) {
-          // Client didn't respond to last ping — connection is dead
           socket.terminate();
           return;
         }
@@ -594,12 +611,10 @@ export const pamWebAccessServiceFactory = ({
         }
       }, WS_PING_INTERVAL_MS);
 
-      // Reset idle timer on any incoming message
       socket.on("message", () => {
         resetIdleTimer();
       });
 
-      // Session expiry timer
       expiryTimer = setTimeout(() => {
         if (!cleanedUp) {
           sendSessionEnd(socket, SessionEndReason.SessionCompleted);
@@ -608,16 +623,6 @@ export const pamWebAccessServiceFactory = ({
         }
       }, DEFAULT_WEB_SESSION_DURATION_MS);
 
-      // WebSocket close/error
-      socket.on("close", () => {
-        logger.info({ accountId, sessionId: session?.id }, "WebSocket connection closed");
-        void cleanup();
-      });
-
-      socket.on("error", (err: Error) => {
-        logger.error(err, "WebSocket error");
-        void cleanup();
-      });
     } catch (err) {
       logger.error(err, "Failed to establish web access session");
       sendSessionEnd(socket, SessionEndReason.SetupFailed);

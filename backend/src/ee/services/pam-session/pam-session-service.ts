@@ -13,7 +13,7 @@ import { OrgPermissionGatewayActions, OrgPermissionSubjects } from "../permissio
 import { ProjectPermissionPamSessionActions, ProjectPermissionSub } from "../permission/project-permission";
 import { TPamSessionDALFactory } from "./pam-session-dal";
 import { PamSessionStatus } from "./pam-session-enums";
-import { decryptSession } from "./pam-session-fns";
+import { decryptSession, decryptWebRecording } from "./pam-session-fns";
 import { TUpdateSessionLogsDTO } from "./pam-session-types";
 
 type TPamSessionServiceFactoryDep = {
@@ -209,5 +209,34 @@ export const pamSessionServiceFactory = ({
     return { session: updatedSession, projectId: project.id };
   };
 
-  return { getById, list, updateLogsById, endSessionById };
+  const getWebRecordingById = async (sessionId: string, actor: OrgServiceActor) => {
+    const session = await pamSessionDAL.findById(sessionId);
+    if (!session) throw new NotFoundError({ message: `Session with ID '${sessionId}' not found` });
+
+    const { permission } = await permissionService.getProjectPermission({
+      actor: actor.type,
+      actorAuthMethod: actor.authMethod,
+      actorId: actor.id,
+      actorOrgId: actor.orgId,
+      projectId: session.projectId,
+      actionProjectType: ActionProjectType.PAM
+    });
+
+    ForbiddenError.from(permission).throwUnlessCan(
+      ProjectPermissionPamSessionActions.Read,
+      ProjectPermissionSub.PamSessions
+    );
+
+    if (!session.encryptedLogsBlob) {
+      return { events: [], eventCount: 0 };
+    }
+
+    return decryptWebRecording({
+      projectId: session.projectId,
+      encryptedLogs: session.encryptedLogsBlob,
+      kmsService
+    });
+  };
+
+  return { getById, list, updateLogsById, endSessionById, getWebRecordingById };
 };

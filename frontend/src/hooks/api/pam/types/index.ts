@@ -14,6 +14,7 @@ import { TMySQLAccount, TMySQLResource } from "./mysql-resource";
 import { TPostgresAccount, TPostgresResource } from "./postgres-resource";
 import { TRedisAccount, TRedisResource } from "./redis-resource";
 import { TSSHAccount, TSSHResource } from "./ssh-resource";
+import { TWebAccount, TWebResource } from "./web-resource";
 import { TWindowsAccount, TWindowsResource } from "./windows-server-resource";
 
 export * from "./active-directory-resource";
@@ -24,6 +25,7 @@ export * from "./mysql-resource";
 export * from "./postgres-resource";
 export * from "./redis-resource";
 export * from "./ssh-resource";
+export * from "./web-resource";
 export * from "./windows-server-resource";
 
 export type TPamResource =
@@ -35,7 +37,8 @@ export type TPamResource =
   | TAwsIamResource
   | TKubernetesResource
   | TWindowsResource
-  | TActiveDirectoryResource;
+  | TActiveDirectoryResource
+  | TWebResource;
 
 export type TPamAccount =
   | TPostgresAccount
@@ -46,7 +49,8 @@ export type TPamAccount =
   | TAwsIamAccount
   | TKubernetesAccount
   | TWindowsAccount
-  | TActiveDirectoryAccount;
+  | TActiveDirectoryAccount
+  | TWebAccount;
 
 export type TPamFolder = {
   id: string;
@@ -114,6 +118,7 @@ export type TPamSession = {
   createdAt: string;
   updatedAt: string;
   logs: TPamSessionLog[];
+  hasRecording: boolean;
 };
 
 // Resource DTOs

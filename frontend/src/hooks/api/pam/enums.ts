@@ -19,7 +19,8 @@ export enum PamResourceType {
   DynamoDB = "dynamodb",
   AwsIam = "aws-iam",
   Windows = "windows",
-  ActiveDirectory = "active-directory"
+  ActiveDirectory = "active-directory",
+  Web = "web"
 }
 
 export enum PamResourceOrderBy {

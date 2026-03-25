@@ -25,6 +25,11 @@ import {
 } from "@app/ee/services/pam-resource/mysql/mysql-resource-schemas";
 import { PamResource } from "@app/ee/services/pam-resource/pam-resource-enums";
 import {
+  CreateWebResourceSchema,
+  SanitizedWebResourceSchema,
+  UpdateWebResourceSchema
+} from "@app/ee/services/pam-resource/web/web-resource-schemas";
+import {
   CreatePostgresResourceSchema,
   SanitizedPostgresResourceSchema,
   UpdatePostgresResourceSchema
@@ -136,5 +141,14 @@ export const PAM_RESOURCE_REGISTER_ROUTER_MAP: Record<PamResource, (server: Fast
       updateResourceSchema: UpdateActiveDirectoryResourceSchema
     });
     registerActiveDirectoryRelatedResourcesEndpoint(server);
+  },
+  [PamResource.Web]: async (server: FastifyZodProvider) => {
+    registerPamResourceEndpoints({
+      server,
+      resourceType: PamResource.Web,
+      resourceResponseSchema: SanitizedWebResourceSchema,
+      createResourceSchema: CreateWebResourceSchema,
+      updateResourceSchema: UpdateWebResourceSchema
+    });
   }
 };

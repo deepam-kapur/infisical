@@ -3,6 +3,7 @@ import {
   PAM_RESOURCE_TYPE_MAP,
   PamResourceType,
   TPamResource,
+  TWebResource,
   useCreatePamResource,
   useUpdatePamResource
 } from "@app/hooks/api/pam";
@@ -17,6 +18,7 @@ import { MySQLResourceForm } from "./MySQLResourceForm";
 import { PostgresResourceForm } from "./PostgresResourceForm";
 import { RedisResourceForm } from "./RedisResourceForm";
 import { SSHResourceForm } from "./SSHResourceForm";
+import { WebResourceForm } from "./WebResourceForm";
 import { WindowsResourceForm } from "./WindowsResourceForm";
 
 type FormProps = {
@@ -72,6 +74,12 @@ const CreateForm = ({ resourceType, onComplete, projectId }: CreateFormProps) =>
       return <WindowsResourceForm onSubmit={onSubmit} />;
     case PamResourceType.ActiveDirectory:
       return <ActiveDirectoryResourceForm onSubmit={onSubmit} />;
+    case PamResourceType.Web:
+      return (
+        <WebResourceForm
+          onSubmit={(formData) => onSubmit(formData as Parameters<typeof onSubmit>[0])}
+        />
+      );
     default:
       throw new Error(`Unhandled resource: ${resourceType}`);
   }
@@ -117,6 +125,13 @@ const UpdateForm = ({ resource, onComplete }: UpdateFormProps) => {
       return <WindowsResourceForm resource={resource} onSubmit={onSubmit} />;
     case PamResourceType.ActiveDirectory:
       return <ActiveDirectoryResourceForm resource={resource} onSubmit={onSubmit} />;
+    case PamResourceType.Web:
+      return (
+        <WebResourceForm
+          resource={resource as TWebResource}
+          onSubmit={(formData) => onSubmit(formData as Parameters<typeof onSubmit>[0])}
+        />
+      );
     default:
       throw new Error(`Unhandled resource: ${(resource as any).resourceType}`);
   }
